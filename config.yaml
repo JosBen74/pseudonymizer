@@ -1,0 +1,114 @@
+# Maskerings-regler för Pseudonymisering av Beslutshandlingar
+# Baserat på Länsstyrelsens Metodbeskrivning
+# Källa: C:\Users\josef\Testdata_pseudo\Metodbeskrivning_pseudonym.MD
+# För leverans till KPMG som träningsdata
+
+# =============================================================================
+# OBLIGATORISKA ERSÄTTNINGAR (Generiska koder)
+# =============================================================================
+masking_rules:
+  - type: "personnamn"
+    placeholder: "X"
+    regex: "\\b[A-ZÅÄÖ][a-zåäö]+(?:\\s+[A-ZÅÄÖ][a-zåäö]+)+\\b"
+    examples: ["Anna Svensson", "Johan Berg", "Maria Andersson"]
+    note: "Alla namn ersätts med SAMMA kod X"
+
+  - type: "datum"
+    placeholder: "Y"
+    regex: "\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{2}/\\d{2}/\\d{4}\\b|\\b\\d{1,2}\\s+(januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\\s+\\d{4}\\b"
+    examples: ["2024-01-15", "15/01/2024", "20 december 2024"]
+    note: "Alla datum ersätts med SAMMA kod Y"
+
+  - type: "beslutsdatum"
+    placeholder: "Y_BESLUT"
+    regex: "(?i)beslutsdatum:?\\s*\\d{4}-\\d{2}-\\d{2}"
+    examples: ["beslutsdatum: 2024-11-20", "Beslutsdatum 2024-11-20"]
+    note: "Specifik markering för beslutsdatum"
+
+  - type: "kommunnamn"
+    placeholder: "Z"
+    pattern: "city"
+    examples: ["Göteborg", "Lerum", "Partille", "Göteborgs stad", "Mölndal"]
+    note: "Alla kommunnamn ersätts med SAMMA kod Z"
+
+  - type: "fastighetsbeteckning"
+    placeholder: "F"
+    regex: "\\b[A-ZÅÄÖ][a-zåäö]+\\s+\\d+:\\d+\\b"
+    examples: ["Kviberg 3:45", "Heden 12:3", "Göteborg 3:12"]
+    note: "Alla fastigheter ersätts med SAMMA kod F"
+
+  - type: "gatuadress"
+    placeholder: "A"
+    regex: "\\b[A-ZÅÄÖ][a-zåäö]+(?:gatan|vägen|gränd|stigen|torget|plan|platsen)\\s+\\d+[A-Z]?\\b"
+    examples: ["Storgatan 12", "Vasagatan 5A", "Lillgatan 3"]
+    note: "Alla adresser ersätts med SAMMA kod A"
+
+  - type: "ärendenummer"
+    placeholder: "CASE_{n}"
+    regex: "\\b\\d{4}-\\d{4,5}\\b"
+    examples: ["2024-12345", "2023-5678"]
+    note: "Löpnumrering för spårbarhet: CASE_001, CASE_002, etc."
+
+  - type: "paragraf"
+    placeholder: "§{n}"
+    regex: "§\\s*\\d+"
+    examples: ["§ 42", "§12"]
+    note: "Löpnumrering: §1, §2, etc."
+
+# =============================================================================
+# BEVARA OFÖRÄNDRAT (whitelist)
+# =============================================================================
+preserve_patterns:
+  - type: "lagrum"
+    regex: "\\b[A-ZÅÄÖ]{2,}\\s+\\d+\\s+kap\\.?\\s+\\d+\\s*§"
+    examples: ["PBL 9 kap. 31 §", "MB 2 kap. 3 §", "Plan- och bygglagen 9 kap. 31 §"]
+    note: "Lagrum ska bevaras exakt"
+
+  - type: "domstolsreferens"
+    regex: "\\b[A-ZÅÄÖ]{2,}\\s+\\d{4}:\\d+"
+    examples: ["MÖD 2022:15", "HFD 2023:42", "RH 2021:8"]
+    note: "Domstolsreferenser ska bevaras"
+
+  - type: "myndighetsreferens"
+    regex: "\\b[A-ZÅÄÖ]{2,}\\s+\\d{4}:\\d+"
+    examples: ["BFS 2011:5", "NFS 2020:3"]
+    note: "Myndighetsföreskrifter ska bevaras"
+
+  - type: "teknisk_specifikation"
+    regex: "\\b\\d+(?:[.,]\\d+)?\\s*(?:meter|m|cm|mm|kg|ton|kvm|kvadratmeter|kubikmeter|procent|%)\\b"
+    examples: ["15 meter", "3,5 m", "150 kvm", "50%"]
+    note: "Tekniska mått och specifikationer ska bevaras"
+
+# =============================================================================
+# TEXT EXTRACTION SETTINGS (LOKAL med LangExtract)
+# =============================================================================
+extraction:
+  primary_method: "langextract"
+  fallback_method: "pymupdf"
+  model: "mistral:latest"
+  provider: "ollama"
+  base_url: "http://localhost:11434"
+  validate_language: true
+  language_expected: "sv"
+
+# =============================================================================
+# LLM SETTINGS FÖR PSEUDONYMISERING (LOKAL)
+# =============================================================================
+llm:
+  model: "mistral:latest"
+  api_url: "http://localhost:11434"
+  temperature: 0.05  # Lägre för mer exakt följsamhet
+  max_tokens: 16000  # Ökat från 4000 för större dokument
+  timeout: 300  # Ökat timeout till 5 minuter
+
+# OBS: "api_url" med "localhost" betyder att Python-koden pratar med
+# Ollama-programmet som körs på SAMMA dator via loopback-interface.
+# Ingen nätverkstrafik lämnar datorn.
+
+# =============================================================================
+# PROCESSING SETTINGS
+# =============================================================================
+processing:
+  batch_size: 10
+  parallel: false
+  log_level: "INFO"
